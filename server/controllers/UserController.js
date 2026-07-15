@@ -1,14 +1,15 @@
 import { Webhook } from "svix"
 import userModel from '../models/userModel.js'
-import razorpay from 'razorpay'
+import Razorpay from "razorpay";
 import transactionModel from "../models/transactionModel.js"
+import { clerkClient } from "@clerk/express";
 
 
 // API Controller Function to Manage Clerk User with database
 // http://localhost:400/pi/user/webhooks
 
 const clerkWebhooks = async (req, res) => {
-     console.log("Webhook Hit");
+    console.log("Webhook Hit");
     try {
 
         const whook = new Webhook(process.env.CLERK_WEBHOOK_SECRET)
@@ -88,17 +89,18 @@ const userCredits = async (req, res) => {
     try {
         const { clerkId } = req.auth;
 
-        console.log("Clerk ID:", clerkId);
-
         let userData = await userModel.findOne({ clerkId });
 
         if (!userData) {
+
+            const clerkUser = await clerkClient.users.getUser(clerkId);
+
             userData = await userModel.create({
                 clerkId,
-                email: "unknown@gmail.com",
-                firstName: "User",
-                lastName: "",
-                photo: "",
+                email: clerkUser.emailAddresses[0].emailAddress,
+                firstName: clerkUser.firstName,
+                lastName: clerkUser.lastName,
+                photo: clerkUser.imageUrl,
                 creditBalance: 5
             });
 
@@ -121,7 +123,12 @@ const userCredits = async (req, res) => {
 
 // Gateway initialize
 
-const razorpayInstance = new razorpay({
+
+console.log("Razorpay ID:", process.env.RAZORPAY_KEY_ID);
+console.log("Razorpay Secret:", process.env.RAZORPAY_KEY_SECRET ? "Loaded" : "Missing");
+
+
+const razorpayInstance = new Razorpay({
     key_id: process.env.RAZORPAY_KEY_ID,
     key_secret: process.env.RAZORPAY_KEY_SECRET,
 })
@@ -183,12 +190,19 @@ const paymentRazorpay = async (req, res) => {
             receipt: newTransaction._id.toString()
         }
 
-        await razorpayInstance.orders.create(options, (error, order) => {
-            if (error) {
-                res.json({ success: false, message: error })
-            }
-            res.json({ success: true, order })
-        })
+        // await razorpayInstance.orders.create(options, (error, order) => {
+        //     if (error) {
+        //         res.json({ success: false, message: error })
+        //     }
+        //     res.json({ success: true, order })
+        // })
+
+        const order = await razorpayInstance.orders.create(options);
+
+        res.json({
+            success: true,
+            order
+        });
 
 
     } catch (error) {

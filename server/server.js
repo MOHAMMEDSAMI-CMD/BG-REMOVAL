@@ -5,6 +5,8 @@ import connectDB from './configs/mongodb.js'
 import userRouter from './routes/userRoutes.js'
 import imageRouter from './routes/imageRoutes.js'
 import { clerkWebhooks } from './controllers/UserController.js'
+import { clerkMiddleware } from "@clerk/express";
+
 
 
 // App Config
@@ -12,6 +14,7 @@ import { clerkWebhooks } from './controllers/UserController.js'
 const PORT = process.env.PORT || 4000 
 
 const app = express()
+app.use(clerkMiddleware());
 
 
 app.post(
