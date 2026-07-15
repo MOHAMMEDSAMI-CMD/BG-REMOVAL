@@ -4,6 +4,7 @@ import cors from 'cors'
 import connectDB from './configs/mongodb.js'
 import userRouter from './routes/userRoutes.js'
 import imageRouter from './routes/imageRoutes.js'
+import { clerkWebhooks } from './controllers/UserController.js'
 
 
 // App Config
@@ -11,6 +12,13 @@ import imageRouter from './routes/imageRoutes.js'
 const PORT = process.env.PORT || 4000 
 
 const app = express()
+
+
+app.post(
+    '/api/user/webhooks',
+    express.raw({ type: 'application/json' }),
+    clerkWebhooks
+)
 
 // Initialize Middlewares
 app.use(express.json())
